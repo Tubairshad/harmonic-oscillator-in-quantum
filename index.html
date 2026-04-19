@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Quantum Harmonic Oscillator Well</title>
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body {
+      background-color: #101018; 
+      color: #e0e0f0;
+      font-family: 'Open Sans', 'Segoe UI', sans-serif;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      color: #00ffff;
+      text-shadow: 0 0 15px #00ffff;
+      margin-bottom: 5px;
+      text-align: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #header-panel {
+      width: 100%;
+      background-color: #1a1a2e;
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 25px;
+      border: 1px solid #333;
+      text-align: center;
+    }
+
+    #equation-display {
+      font-size: 1.1em;
+      margin: 10px 0;
+      overflow-x: auto;
+    }
+
+    .equation-group {
+      display: inline-block;
+      margin: 0 15px;
+      vertical-align: top;
+    }
+
+    #controls {
+      width: 100%;
+      background-color: #1a1a2e;
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 25px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-around;
+      align-items: center;
+      border: 1px solid #333;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      margin: 10px;
+      min-width: 150px;
+    }
+
+    label {
+      margin-bottom: 5px;
+      color: #a0a0b0;
+      font-size: 0.9em;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+    }
+
+    select {
+      background-color: #0d0d1a;
+      color: #e0e0f0;
+      border: 1px solid #444;
+      padding: 5px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    #feedback-box {
+      width: 100%;
+      background-color: #1a1a2e;
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 25px;
+      border-left: 5px solid #00ffff;
+      box-shadow: 0 0 10px rgba(0, 255, 255, 0.1);
+    }
+
+    #feedback-content {
+      color: #a0a0b0;
+      font-size: 0.95em;
+      line-height: 1.5;
+    }
+
+    .feedback-highlight {
+      color: #00ffff;
+      font-weight: bold;
+    }
+
+    #main-panes {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .canvas-container {
+      flex: 1;
+      min-width: 300px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background-color: #1a1a2e;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid #333;
+    }
+
+    canvas {
+      background-color: #0d0d1a;
+      border-radius: 8px;
+      border: 1px solid #444;
+    }
+
+    .axis-labels {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 20px;
+      box-sizing: border-box;
+      margin-top: 5px;
+      color: #808090;
+      font-size: 0.85em;
+    }
+
+    .well-canvas-container {
+      flex: 1;
+      max-width: 500px;
+    }
+
+    .wave-canvas-container {
+      flex: 2;
+    }
+
+    #wellCanvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1/1.2;
+    }
+
+    #waveCanvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 2/1;
+    }
+
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 10px;
+      color: #a0a0b0;
+      font-size: 0.9em;
+    }
+
+    .color-box {
+      width: 12px;
+      height: 12px;
+      margin-right: 5px;
+      border-radius: 2px;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    @media (max-width: 800px) {
+      #main-panes {
+        flex-direction: column;
+        align-items: center;
+      }
+      .well-canvas-container, .wave-canvas-container {
+        width: 100%;
+        max-width: 100%;
+      }
+      #waveCanvas {
+        aspect-ratio: 1.5/1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div id="header-panel">
+      <h1>Quantum Harmonic Oscillator Well</h1>
+      <div id="equation-display">
+        <div class="equation-group" id="main-wf-eq">
+          \[ \psi_n(x,t) = \textstyle N_n e^{-\frac{\alpha^2 x^2}{2}} H_n(\alpha x) e^{-i \frac{E_n t}{\hbar}} \]
+        </div>
+        <div class="equation-group" id="energy-eq">
+          \[ E_n = \textstyle \left( n + \frac{1}{2} \right) \hbar \omega \]
+        </div>
+      </div>
+    </div>
+
+    <div id="controls">
+      <div class="control-group">
+        <label for="massSlider">Mass (m): <span id="mVal">1.0</span></label>
+        <input type="range" id="massSlider" min="0.5" max="3" step="0.1" value="1.0">
+      </div>
+      <div class="control-group">
+        <label for="omegaSlider">Frequency (\(\omega\)): <span id="wVal">1.0</span></label>
+        <input type="range" id="omegaSlider" min="0.5" max="3" step="0.1" value="1.0">
+      </div>
+      <div class="control-group">
+        <label for="stateSelect">Quantum State n:</label>
+        <select id="stateSelect">
+          <option value="0">Pure n=0 (Ground State)</option>
+          <option value="1">Pure n=1 (First Excited)</option>
+          <option value="2">Pure n=2 (Second Excited)</option>
+          <option value="3">Pure n=3 (Third Excited)</option>
+          <option value="super-coherent">Superposition (n=0+1 Coherent)</option>
+          <option value="super-even-odd">Superposition (n=0+1 Even-Odd)</option>
+          <option value="super-full">Superposition (All n=0..3 Coherent)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="feedback-box">
+      <div id="feedback-content">
+        Welcome! Use the controls to adjust parameters and explore different quantum states in the parabolic potential well. Observe the 'sloshing' of probability density in superpositions!
+      </div>
+    </div>
+
+    <div id="main-panes">
+      <div class="canvas-container well-canvas-container">
+        <canvas id="wellCanvas" width="500" height="600"></canvas>
+        <div class="legend">
+          <span style="color: #ffaa00;"><div class="color-box" style="background: #ffaa00;"></div>Energy Level</span>
+          <span style="color: cyan;"><div class="color-box" style="background: cyan;"></div>Potential Well</span>
+        </div>
+        <div class="axis-labels">
+          <div class="y-label">Position (x)</div>
+          <div class="x-label">Energy (E)</div>
+        </div>
+      </div>
+      <div class="canvas-container wave-canvas-container">
+        <canvas id="waveCanvas" width="1000" height="500"></canvas>
+        <div class="legend">
+          <span style="color: cyan;"><div class="color-box" style="background: cyan;"></div>Real Wave</span>
+          <span style="color: magenta;"><div class="color-box" style="background: magenta;"></div>Probability</span>
+        </div>
+        <div class="axis-labels">
+          <div class="x-label">Position (x)</div>
+          <div class="y-label">Amplitude</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Constants and state variables
+    const hbar = 1;
+    let t = 0;
+    const dt = 0.04;
+    let mass = 1.0;
+    let omega = 1.0;
+    let state = '0';
+    let currentStateN = 0; 
+    let currentAlpha = 1.0;
+    let currentEnergy = 0.5;
+
+    // Simulation parameters
+    const xMin = -5;
+    const xMax = 5;
+    const points = 400;
+    const dx = (xMax - xMin) / points;
+
+    // Hermite polynomials
+    function factorial(n) {
+      if (n === 0 || n === 1) return 1;
+      let res = 1;
+      for (let i = 2; i <= n; i++) res *= i;
+      return res;
+    }
+
+    function getHermite(n, z) {
+      if (n === 0) return 1;
+      if (n === 1) return 2 * z;
+      if (n === 2) return 4 * z * z - 2;
+      if (n === 3) return 8 * Math.pow(z, 3) - 12 * z;
+      return 0; 
+    }
+
+    function getPsiN(n, x, m, w, alpha) {
+      const H = getHermite(n, alpha * x);
+      const N = Math.sqrt(alpha / (Math.sqrt(Math.PI) * Math.pow(2, n) * factorial(n)));
+      const spatial = N * Math.exp(-0.5 * Math.pow(alpha * x, 2)) * H;
+      return spatial;
+    }
+
+    function calculateFullWF(x, m, w, t, state, alpha) {
+      let re, im, prob;
+
+      if (!state.startsWith('super-')) {
+        const n = parseInt(state);
+        const psiSpace = getPsiN(n, x, m, w, alpha);
+        const E_n = (n + 0.5) * hbar * w;
+        const temporalPhase = E_n * t / hbar;
+        re = psiSpace * Math.cos(temporalPhase);
+        im = -psiSpace * Math.sin(temporalPhase);
+        prob = psiSpace * psiSpace; 
+      } else {
+        let totRe = 0;
+        let totIm = 0;
+        const c_super = 1 / Math.sqrt(2); 
+
+        const addComp = (n_val, weight) => {
+          const psiSpace = getPsiN(n_val, x, m, w, alpha);
+          const E_n = (n_val + 0.5) * hbar * w;
+          const temporalPhase = E_n * t / hbar;
+          totRe += weight * psiSpace * Math.cos(temporalPhase);
+          totIm += -weight * psiSpace * Math.sin(temporalPhase);
+        };
+
+        if (state === 'super-coherent') {
+          addComp(0, c_super);
+          addComp(1, c_super);
+        } else if (state === 'super-even-odd') {
+          const psi0 = getPsiN(0, x, m, w, alpha);
+          const psi1 = getPsiN(1, x, m, w, alpha);
+          const E0 = 0.5 * hbar * w;
+          const E1 = 1.5 * hbar * w;
+          totRe = c_super * (psi0 * Math.cos(E0*t/hbar) - psi1 * Math.sin(E1*t/hbar));
+          totIm = -c_super * (psi0 * Math.sin(E0*t/hbar) + psi1 * Math.cos(E1*t/hbar));
+        } else if (state === 'super-full') {
+          const weight = 0.5;
+          addComp(0, weight);
+          addComp(1, weight);
+          addComp(2, weight);
+          addComp(3, weight);
+        }
+
+        re = totRe;
+        im = totIm;
+        prob = totRe * totRe + totIm * totIm;
+      }
+      return { re, prob };
+    }
+
+    // Main drawing function
+    function draw() {
+      const wellCanvas = document.getElementById('wellCanvas');
+      const wellCtx = wellCanvas.getContext('2d');
+      const waveCanvas = document.getElementById('waveCanvas');
+      const waveCtx = waveCanvas.getContext('2d');
+
+      const mSlider = document.getElementById('massSlider');
+      const wSlider = document.getElementById('omegaSlider');
+      const stateSelect = document.getElementById('stateSelect');
+      const mValSpan = document.getElementById('mVal');
+      const wValSpan = document.getElementById('wVal');
+
+      wellCtx.clearRect(0, 0, wellCanvas.width, wellCanvas.height);
+      waveCtx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+
+      mass = parseFloat(mSlider.value);
+      omega = parseFloat(wSlider.value);
+      state = stateSelect.value;
+      mValSpan.innerText = mass.toFixed(1);
+      wValSpan.innerText = omega.toFixed(1);
+
+      const alpha = Math.sqrt(mass * omega / hbar);
+      currentAlpha = alpha;
+
+      const scale_well_x = 0.8; 
+      const scale_well_y = 1.2; 
+      const scale_wave_x = 0.8;
+
+      const maxEnergyView = 5 * hbar * omega; 
+      const y_center_well = wellCanvas.height * 0.9; 
+      const y_max_well = wellCanvas.height * 0.1;
+      const wellHeight = y_center_well - y_max_well;
+      const maxWellV = maxEnergyView;
+      const scaleEnergy = (v_val) => y_center_well - (v_val / maxWellV) * wellHeight;
+
+      // Draw Potential Well
+      wellCtx.beginPath();
+      wellCtx.strokeStyle = 'cyan';
+      wellCtx.lineWidth = 2.5;
+      for (let i = 0; i <= points; i++) {
+        const x = xMin + i * dx;
+        const V = 0.5 * mass * omega * omega * x * x;
+        const px = wellCanvas.width * (0.5 + x / (xMax - xMin) * scale_well_x);
+        const py = scaleEnergy(V);
+        if (i === 0) wellCtx.moveTo(px, py);
+        else if (py >= y_max_well && py <= wellCanvas.height) wellCtx.lineTo(px, py);
+      }
+      wellCtx.stroke();
+
+      // Draw Energy Level Line
+      if (!state.startsWith('super-')) {
+        const n = parseInt(state);
+        const En = (n + 0.5) * hbar * omega;
+        const y_val = scaleEnergy(En);
+        wellCtx.beginPath();
+        wellCtx.strokeStyle = '#ffaa00';
+        wellCtx.lineWidth = 3;
+        wellCtx.moveTo(0, y_val);
+        wellCtx.lineTo(wellCanvas.width, y_val);
+        wellCtx.stroke();
+      }
+
+      // Draw Wave Path
+      let wfPath = new Path2D();
+      let probPath = new Path2D();
+      
+      let maxProbView = 1;
+      let maxWFView = 1.2; 
+      const y_center_wave = waveCanvas.height / 2;
+      const y_bottom_wave = waveCanvas.height * 0.9;
+      const y_prob_range = waveCanvas.height * 0.4;
+      
+      const scaleAmplitude = (amp_val) => y_center_wave - (amp_val / maxWFView) * y_prob_range;
+      const scaleProb = (prob_val) => y_bottom_wave - (prob_val / maxProbView) * y_prob_range;
+
+      for (let i = 0; i <= points; i++) {
+        const x = xMin + i * dx;
+        const { re, prob } = calculateFullWF(x, mass, omega, t, state, alpha);
+        
+        const px = waveCanvas.width * (0.5 + x / (xMax - xMin) * scale_wave_x);
+        const py_wf = scaleAmplitude(re);
+        const py_prob = scaleProb(prob);
+
+        if (i === 0) {
+          wfPath.moveTo(px, py_wf);
+          probPath.moveTo(px, py_prob);
+        } else {
+          wfPath.lineTo(px, py_wf);
+          probPath.lineTo(px, py_prob);
+        }
+      }
+
+      waveCtx.lineWidth = 2.5;
+      waveCtx.strokeStyle = 'magenta';
+      waveCtx.stroke(probPath);
+      
+      waveCtx.lineWidth = 2;
+      waveCtx.strokeStyle = 'cyan';
+      waveCtx.stroke(wfPath);
+
+      t += dt;
+      requestAnimationFrame(draw);
+    }
+
+    function updateDynamicEquations(newState) {
+      const mainWfEqDisplay = document.getElementById('main-wf-eq');
+      const energyEqDisplay = document.getElementById('energy-eq');
+      const oldStateN = currentStateN;
+      
+      if (!newState.startsWith('super-')) {
+        currentStateN = parseInt(newState);
+        currentEnergy = (currentStateN + 0.5) * hbar * omega;
+        
+        let energyValStr, wfStr;
+        switch (currentStateN) {
+          case 0: energyValStr = '\\frac{1}{2}'; wfStr = 'N_0 e^{-\\frac{\\alpha^2 x^2}{2}}'; break;
+          case 1: energyValStr = '\\frac{3}{2}'; wfStr = 'N_1 e^{-\\frac{\\alpha^2 x^2}{2}} (2\\alpha x)'; break;
+          case 2: energyValStr = '\\frac{5}{2}'; wfStr = 'N_2 e^{-\\frac{\\alpha^2 x^2}{2}} (4\\alpha^2 x^2 - 2)'; break;
+          case 3: energyValStr = '\\frac{7}{2}'; wfStr = 'N_3 e^{-\\frac{\\alpha^2 x^2}{2}} (8\\alpha^3 x^3 - 12\\alpha x)'; break;
+        }
+
+        mainWfEqDisplay.innerHTML = `\\[ \\psi_{${currentStateN}}(x,t) = ${wfStr} e^{-i \\frac{E_{${currentStateN}} t}{\\hbar}} \\]`;
+        energyEqDisplay.innerHTML = `\\[ E_{${currentStateN}} = ${energyValStr} \\hbar \\omega \\]`;
+      } else {
+        mainWfEqDisplay.innerHTML = `\\[ \\Psi(x,t) = \\sum_n c_n \\psi_n(x,t) \\]`;
+        energyEqDisplay.innerHTML = `\\[ E = \\left( \\sum c_n^2 E_n \\right) / \\left( \\sum c_n^2 \\right) \\]`;
+      }
+      
+      // Extremely safe math loading
+      try {
+        if (typeof MathJax !== 'undefined' && MathJax.typeset) {
+          MathJax.typeset();
+        }
+      } catch(e) {
+        // We ignore errors here so the wave never stops drawing!
+      }
+      
+      updateFeedback(oldStateN, newState);
+    }
+
+    function updateFeedback(oldN, newS) {
+      const feedbackContent = document.getElementById('feedback-content');
+      const stateSelect = document.getElementById('stateSelect');
+      const alphaVal = currentAlpha.toFixed(2);
+      const energyVal = currentEnergy.toFixed(2);
+      let feedback = '';
+
+      if (!newS.startsWith('super-')) {
+        const newN = parseInt(newS);
+        const numNodes = newN;
+        const symmetry = (newN % 2 === 0) ? 'even' : 'odd';
+        feedback += `Welcome to the <span class="feedback-highlight">n=${newN} state</span>! `;
+        feedback += `This wavefunction has <span class="feedback-highlight">${numNodes} nodes</span> (where it crosses zero position). `;
+        feedback += `Observe its <span class="feedback-highlight">${symmetry} symmetry</span> about the well center. `;
+        feedback += `The exact energy is <span class="feedback-highlight">${energyVal} ℏω</span>. `;
+        if (oldN !== newN && !stateSelect.value.startsWith('super-')) {
+          const deltaNodes = Math.abs(newN - oldN);
+          const increased = newN > oldN;
+          feedback += `Moving from n=${oldN} to n=${newN} state, the wavefunction complexity <span class="feedback-highlight">${increased ? "increases" : "decreases"}</span>, changing by <span class="feedback-highlight">${deltaNodes} node(s)</span>. `;
+        }
+      } else {
+        let combination;
+        if (newS === 'super-coherent') combination = 'n=0 and n=1, in phase (coherent sloshing)';
+        else if (newS === 'super-even-odd') combination = 'n=0 and n=1, out of phase (shifted prob density)';
+        else if (newS === 'super-full') combination = 'all states from n=0 up to n=3';
+        feedback += `<span class="feedback-highlight">ACTIVE: Superposition state!</span> Combining <span class="feedback-highlight">${combination}</span>. Observe how the probability density is NO LONGER STATIC. This sloshing behavior is the core of quantum coherence!`;
+      }
+      
+      feedback += ` (Note: The shape parameter α ≈ <span class="feedback-highlight">${alphaVal}</span> for m=${mass.toFixed(1)}, ω=${omega.toFixed(1)})`;
+      feedbackContent.innerHTML = feedback;
+    }
+
+    function updateSlidersFeedback() {
+      const mSlider = document.getElementById('massSlider');
+      const wSlider = document.getElementById('omegaSlider');
+      mass = parseFloat(mSlider.value);
+      omega = parseFloat(wSlider.value);
+      currentAlpha = Math.sqrt(mass * omega / hbar);
+      
+      if (!document.getElementById('stateSelect').value.startsWith('super-')) {
+         updateDynamicEquations(document.getElementById('stateSelect').value); 
+      } else {
+         updateFeedback(currentStateN, document.getElementById('stateSelect').value);
+      }
+    }
+
+    // VERY IMPORTANT: Wait for the entire page structure to be ready before starting!
+    window.addEventListener('DOMContentLoaded', (event) => {
+      // Setup listeners
+      document.getElementById('massSlider').addEventListener('input', updateSlidersFeedback);
+      document.getElementById('omegaSlider').addEventListener('input', updateSlidersFeedback);
+      document.getElementById('stateSelect').addEventListener('change', (e) => updateDynamicEquations(e.target.value));
+      
+      // Start the animation loop immediately!
+      draw();
+      
+      // Load text and equations safely
+      updateDynamicEquations('0');
+    });
+
+  </script>
+</body>
+</html>
